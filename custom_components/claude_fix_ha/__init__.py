@@ -22,11 +22,19 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .analyzer import Analyzer
 from .claude_client import ClaudeClient
 from .const import (
     CONF_API_KEY,
+    CONF_AUTO_RESTORE,
+    CONF_PROFILE_DOMAINS,
+    DEFAULT_AUTO_RESTORE,
+    DEFAULT_PROFILE_DOMAINS,
+    SERVICE_LIST_PROFILES,
+    SERVICE_RESTORE_PROFILE,
+    SERVICE_SAVE_PROFILES,
     CONF_MODEL,
     CONF_SCAN_INTERVAL,
     DEFAULT_MODEL,
@@ -36,7 +44,10 @@ from .const import (
     SERVICE_ANALYZE,
     SERVICE_CLEAR,
 )
+from .device_profiles import DeviceProfileManager
 from .log_collector import CoreLogCapture, LogCollector, SupervisorApi
+from .panel import async_register_panel, async_unregister_panel
+from . import websocket as ws_api
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -85,6 +96,36 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         supports_response=SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(DOMAIN, SERVICE_CLEAR, handle_clear)
+
+    async def handle_save_profiles(call: ServiceCall) -> ServiceResponse:
+        count = await _get_analyzer(hass).profiles.async_snapshot_all()
+        return {"saved": count} if call.return_response else None
+
+    async def handle_restore(call: ServiceCall) -> ServiceResponse:
+        result = await _get_analyzer(hass).profiles.async_restore(
+            call.data["device_id"], call.data.get("serial")
+        )
+        if result.get("status") != "ok":
+            raise ServiceValidationError(result.get("error", "restore failed"))
+        return result if call.return_response else None
+
+    async def handle_list(call: ServiceCall) -> ServiceResponse:
+        return {"profiles": _get_analyzer(hass).profiles.summary()}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_SAVE_PROFILES, handle_save_profiles, supports_response=SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_RESTORE_PROFILE,
+        handle_restore,
+        schema=vol.Schema({vol.Required("device_id"): cv.string, vol.Optional("serial"): cv.string}),
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_LIST_PROFILES, handle_list, supports_response=SupportsResponse.ONLY
+    )
+    ws_api.async_register(hass)
     return True
 
 
@@ -102,6 +143,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ClaudeFixConfigEntry) ->
     analyzer = Analyzer(hass, entry, client, collector)
     await analyzer.async_load()
     entry.runtime_data = analyzer
+
+    domains = entry.options.get(CONF_PROFILE_DOMAINS, DEFAULT_PROFILE_DOMAINS)
+    profiles = DeviceProfileManager(
+        hass,
+        [d.strip() for d in str(domains).split(",") if d.strip()],
+        entry.options.get(CONF_AUTO_RESTORE, DEFAULT_AUTO_RESTORE),
+        ai_matcher=analyzer.async_match_entities,
+    )
+    analyzer.profiles = profiles
+    await profiles.async_setup()
+    entry.async_on_unload(profiles.async_unload)
+
+    integration = await async_get_integration(hass, DOMAIN)
+    await async_register_panel(hass, str(integration.version))
 
     interval = int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
     if interval > 0:
@@ -131,6 +186,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ClaudeFixConfigEntry) ->
 
 async def _async_update_listener(hass: HomeAssistant, entry: ClaudeFixConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ClaudeFixConfigEntry) -> None:
+    async_unregister_panel(hass)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ClaudeFixConfigEntry) -> bool:

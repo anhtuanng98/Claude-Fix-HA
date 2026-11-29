@@ -17,3 +17,14 @@ analyze:
       selector:
         boolean:
 clear_history:
+save_device_profiles:
+restore_device_profile:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+    serial:
+      selector:
+        text:
+list_device_profiles:

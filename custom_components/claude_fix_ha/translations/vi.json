@@ -47,7 +47,9 @@
           "redact": "Ẩn mật khẩu, token, email trước khi gửi cho Claude",
           "notify": "Hiện thông báo trong Home Assistant",
           "max_turns": "Số bước điều tra tối đa của Claude",
-          "cameras": "Camera Imou / Dahua (mỗi dòng: tên | IP | user | mật khẩu)"
+          "cameras": "Camera Imou / Dahua (mỗi dòng: tên | IP | user | mật khẩu)",
+          "profile_domains": "Integration được lưu hồ sơ thiết bị (cách nhau dấu phẩy, để trống = mọi thiết bị có số seri)",
+          "auto_restore": "Tự khôi phục khi thiết bị cùng số seri được ghép lại"
         },
         "data_description": {
           "scan_interval": "Claude chỉ được gọi khi có lỗi MỚI so với lần trước, nên không tốn token khi hệ thống ổn.",
@@ -103,6 +105,28 @@
     "clear_history": {
       "name": "Xoá lịch sử lỗi đã xem",
       "description": "Quên các lỗi đã phân tích để lần quét sau phân tích lại từ đầu."
+    },
+    "save_device_profiles": {
+      "name": "Lưu hồ sơ thiết bị",
+      "description": "Lưu ngay tên, entity ID, hiển thị dưới dạng… của mọi thiết bị có số seri."
+    },
+    "restore_device_profile": {
+      "name": "Khôi phục hồ sơ thiết bị",
+      "description": "Áp dụng hồ sơ đã lưu (theo số seri) vào thiết bị vừa ghép lại và nối lại automation.",
+      "fields": {
+        "device_id": {
+          "name": "Thiết bị",
+          "description": "Thiết bị mới ghép lại."
+        },
+        "serial": {
+          "name": "Số seri",
+          "description": "Tuỳ chọn, nếu khác số seri của thiết bị."
+        }
+      }
+    },
+    "list_device_profiles": {
+      "name": "Danh sách hồ sơ thiết bị",
+      "description": "Trả về các hồ sơ thiết bị đã lưu."
     }
   }
 }

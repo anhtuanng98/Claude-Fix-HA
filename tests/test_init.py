@@ -135,3 +135,4 @@ async def test_options_flow(hass: HomeAssistant, aioclient_mock) -> None:
     await hass.async_block_till_done()
     assert entry.options["cameras"].startswith("Front Yard")
     assert entry.runtime_data.client.model == "claude-haiku-5-5"
+    assert await hass.config_entries.async_unload(entry.entry_id)

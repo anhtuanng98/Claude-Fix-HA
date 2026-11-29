@@ -161,6 +161,7 @@ class Analyzer:
         self.history: list[dict[str, Any]] = []
         self.running = False
         self.last_snapshot_count = 0
+        self.profiles: Any = None
 
     # ----------------------------------------------------------------- storage
     async def async_load(self) -> None:
@@ -362,6 +363,27 @@ class Analyzer:
                 self.hass.services.async_call("homeassistant", "restart", {}, blocking=False)
             )
         return result
+
+    async def async_match_entities(
+        self, old: list[dict[str, Any]], new: list[dict[str, Any]]
+    ) -> list[tuple[int, int]]:
+        """Ask Claude to pair entities of a reset device that simple rules could not match."""
+        keep = ("entity_id", "domain", "unique_id", "translation_key", "original_name", "original_device_class", "name", "device_class")
+        prompt = (
+            "A Home Assistant device was reset and re-paired. Pair each OLD entity with the NEW entity that "
+            "represents the same function (same domain, same characteristic/sensor). Only pair when confident.\n"
+            f"OLD = {json.dumps([{k: o.get(k) for k in keep} for o in old], ensure_ascii=False)}\n"
+            f"NEW = {json.dumps([{k: n.get(k) for k in keep} for n in new], ensure_ascii=False)}\n"
+            'Answer ONLY with JSON: {"pairs": [[old_index, new_index], ...]}'
+        )
+        resp = await self.client.messages(
+            "You map Home Assistant entities. Reply with JSON only.",
+            [{"role": "user", "content": prompt}],
+        )
+        text = "".join(b.get("text", "") for b in resp.get("content", []) if b.get("type") == "text")
+        start, end = text.find("{"), text.rfind("}")
+        data = json.loads(text[start : end + 1]) if start >= 0 else {}
+        return [(int(a), int(b)) for a, b in data.get("pairs", [])]
 
     async def _install_type(self) -> str:
         try:

@@ -95,6 +95,33 @@ automation:
 | Hiện thông báo | Bật |
 | Số bước điều tra tối đa | 12 |
 
+## Trang quản lý trên menu Home Assistant
+
+Sau khi cài, menu bên trái có mục **Claude Fix HA** (chỉ admin thấy), giống Matter Hub / Scrypted:
+
+- **Tổng quan**: số lỗi hiện tại, báo cáo mới nhất, ô hỏi thêm, nút *Phân tích ngay* (chọn chế độ cho từng lần chạy).
+- **Cài đặt**: đổi Claude API key (được kiểm tra trước khi lưu), model, ngôn ngữ, chế độ sửa lỗi, **quét tự động hoặc thủ công** và chu kỳ quét, nguồn log, ẩn thông tin nhạy cảm, camera Imou/Dahua, hồ sơ thiết bị. Lưu là áp dụng ngay, không cần khởi động lại HA.
+- **Hồ sơ thiết bị**: xem, lưu, khôi phục thủ công, xoá hồ sơ.
+- **Lịch sử**: các lần phân tích gần đây.
+
+## Hồ sơ thiết bị – tự cài lại thiết bị sau khi reset
+
+Mỗi thiết bị có **số seri** (mặc định của *HomeKit Controller* và *Matter*; đổi được trong Cài đặt) được tự động lưu hồ sơ:
+
+- Thiết bị: tên đặt lại, khu vực, nhãn.
+- Từng entity: **entity ID**, tên, icon, **Hiển thị dưới dạng** (device class), khu vực, ẩn/tắt, bí danh (alias), nhãn, tuỳ chọn (đơn vị, expose cho trợ lý giọng nói).
+- Helper **"Hiển thị dưới dạng đèn / quạt / khoá…"** (switch_as_x).
+
+Khi bạn reset thiết bị và ghép lại qua HomeKit Controller, thiết bị mới cùng số seri được nhận ra và **tự khôi phục** (sau khoảng 1 phút):
+
+1. Ghép từng entity mới với entity cũ (theo mã đặc tính HomeKit, rồi tên và loại; trường hợp khó thì nhờ Claude ghép).
+2. Đổi lại đúng entity ID cũ và mọi cài đặt ở trên, tạo lại helper "Hiển thị dưới dạng".
+3. Thay ID thiết bị/entity cũ trong `automations.yaml`, `scripts.yaml`, `scenes.yaml` (có backup) và reload.
+
+Vì entity ID, nhãn và khu vực giữ nguyên, dashboard, automation và **Home Assistant Matter Hub** (lọc theo entity ID / nhãn / khu vực) hoạt động lại như cũ. Hồ sơ còn được xuất ra `/config/claude_fix_ha/device_profiles.json` nên có trong bản backup.
+
+Dịch vụ: `claude_fix_ha.save_device_profiles`, `claude_fix_ha.restore_device_profile` (chọn thiết bị), `claude_fix_ha.list_device_profiles`.
+
 ## Scrypted + HomeKit (camera Imou / Dahua)
 
 Nếu add-on **Scrypted** được cài, integration đọc log Scrypted sâu hơn (1500 dòng, gồm console của plugin HomeKit, Rebroadcast…) và tự nhận diện lỗi như:

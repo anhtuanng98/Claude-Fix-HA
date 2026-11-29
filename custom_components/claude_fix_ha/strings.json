@@ -47,7 +47,9 @@
           "redact": "Redact passwords, tokens, e-mails before sending to Claude",
           "notify": "Show a persistent notification",
           "max_turns": "Max investigation steps for Claude",
-          "cameras": "Imou / Dahua cameras (one per line: name | IP | user | password)"
+          "cameras": "Imou / Dahua cameras (one per line: name | IP | user | password)",
+          "profile_domains": "Integrations to keep device profiles for (comma separated, empty = every device with a serial number)",
+          "auto_restore": "Restore automatically when a device with the same serial number is re-paired"
         },
         "data_description": {
           "scan_interval": "Claude is only called when there are NEW errors since last time.",
@@ -103,6 +105,28 @@
     "clear_history": {
       "name": "Clear seen-error history",
       "description": "Forget analysed errors so the next scan analyses everything again."
+    },
+    "save_device_profiles": {
+      "name": "Save device profiles",
+      "description": "Save names, entity IDs, 'show as' etc. of every device with a serial number now."
+    },
+    "restore_device_profile": {
+      "name": "Restore device profile",
+      "description": "Apply the saved profile (by serial number) to a re-paired device and fix automations.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The re-paired device."
+        },
+        "serial": {
+          "name": "Serial number",
+          "description": "Optional, when different from the device's serial."
+        }
+      }
+    },
+    "list_device_profiles": {
+      "name": "List device profiles",
+      "description": "Return the saved device profiles."
     }
   }
 }

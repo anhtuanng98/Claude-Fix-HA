@@ -25,6 +25,10 @@ from homeassistant.helpers.selector import (
 
 from .claude_client import ClaudeApiError, ClaudeAuthError, ClaudeClient
 from .const import (
+    CONF_AUTO_RESTORE,
+    CONF_PROFILE_DOMAINS,
+    DEFAULT_AUTO_RESTORE,
+    DEFAULT_PROFILE_DOMAINS,
     CONF_CAMERAS,
     CONF_API_KEY,
     CONF_INCLUDE_ADDONS,
@@ -165,6 +169,7 @@ class ClaudeFixOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             user_input.setdefault(CONF_CAMERAS, "")
+            user_input.setdefault(CONF_PROFILE_DOMAINS, "")
             return self.async_create_entry(data=user_input)
 
         o = self.config_entry.options
@@ -192,6 +197,13 @@ class ClaudeFixOptionsFlow(OptionsFlow):
                 vol.Optional(
                     CONF_CAMERAS, description={"suggested_value": o.get(CONF_CAMERAS, "")}
                 ): TextSelector(TextSelectorConfig(multiline=True)),
+                vol.Optional(
+                    CONF_PROFILE_DOMAINS,
+                    description={"suggested_value": o.get(CONF_PROFILE_DOMAINS, DEFAULT_PROFILE_DOMAINS)},
+                ): TextSelector(),
+                vol.Required(
+                    CONF_AUTO_RESTORE, default=o.get(CONF_AUTO_RESTORE, DEFAULT_AUTO_RESTORE)
+                ): BooleanSelector(),
                 vol.Required(CONF_MAX_TURNS, default=o.get(CONF_MAX_TURNS, DEFAULT_MAX_TURNS)): NumberSelector(
                     NumberSelectorConfig(min=1, max=30, step=1, mode=NumberSelectorMode.BOX)
                 ),

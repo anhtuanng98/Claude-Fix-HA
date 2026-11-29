@@ -20,6 +20,8 @@ CONF_REDACT = "redact"
 CONF_NOTIFY = "notify"
 CONF_MAX_TURNS = "max_turns"
 CONF_CAMERAS = "cameras"
+CONF_PROFILE_DOMAINS = "profile_domains"
+CONF_AUTO_RESTORE = "auto_restore"
 
 MODE_SUGGEST = "suggest"
 MODE_AUTO_SAFE = "auto_safe"
@@ -38,6 +40,8 @@ DEFAULT_INCLUDE_HOST = False
 DEFAULT_REDACT = True
 DEFAULT_NOTIFY = True
 DEFAULT_MAX_TURNS = 12
+DEFAULT_PROFILE_DOMAINS = "homekit_controller, matter"
+DEFAULT_AUTO_RESTORE = True
 
 LANGUAGES = {"vi": "Vietnamese (tiếng Việt)", "en": "English"}
 
@@ -47,6 +51,13 @@ NOTIFICATION_ID = f"{DOMAIN}_report"
 
 SERVICE_ANALYZE = "analyze"
 SERVICE_CLEAR = "clear_history"
+SERVICE_SAVE_PROFILES = "save_device_profiles"
+SERVICE_RESTORE_PROFILE = "restore_device_profile"
+SERVICE_LIST_PROFILES = "list_device_profiles"
+
+PANEL_URL = "claude-fix-ha"
+PANEL_STATIC = "/claude_fix_ha_static"
+PANEL_COMPONENT = "claude-fix-ha-panel"
 
 STORAGE_VERSION = 1
 
