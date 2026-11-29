@@ -1,0 +1,19 @@
+analyze:
+  fields:
+    question:
+      example: "Why does my Zigbee integration keep disconnecting?"
+      selector:
+        text:
+          multiline: true
+    mode:
+      selector:
+        select:
+          translation_key: mode
+          options:
+            - suggest
+            - auto_safe
+            - auto_full
+    include_warnings:
+      selector:
+        boolean:
+clear_history:

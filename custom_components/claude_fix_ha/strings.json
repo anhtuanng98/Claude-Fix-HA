@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Claude Fix HA",
+        "description": "Enter your Claude API key (from https://console.anthropic.com/settings/keys).",
+        "data": {
+          "api_key": "API key",
+          "model": "Claude model",
+          "mode": "Fix mode",
+          "language": "Report language"
+        },
+        "data_description": {
+          "mode": "Suggest: analyse and explain only. Auto (safe): reload integrations, restart add-ons, apply Supervisor suggestions. Auto (full): also edit YAML (backup + automatic rollback) and restart Home Assistant."
+        }
+      },
+      "reauth_confirm": {
+        "title": "API key rejected",
+        "description": "Enter a new Claude API key.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid or revoked API key.",
+      "cannot_connect": "Cannot connect to api.anthropic.com."
+    },
+    "abort": {
+      "already_configured": "Already configured.",
+      "single_instance_allowed": "Only one instance is allowed.",
+      "reauth_successful": "API key updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Claude Fix HA",
+        "data": {
+          "model": "Claude model",
+          "mode": "Fix mode",
+          "language": "Report language",
+          "scan_interval": "Automatic scan interval (minutes, 0 = manual only)",
+          "include_warnings": "Include warnings",
+          "include_addons": "Read add-on logs",
+          "include_host": "Read host (OS) logs",
+          "redact": "Redact passwords, tokens, e-mails before sending to Claude",
+          "notify": "Show a persistent notification",
+          "max_turns": "Max investigation steps for Claude"
+        },
+        "data_description": {
+          "scan_interval": "Claude is only called when there are NEW errors since last time.",
+          "mode": "Suggest: analyse and explain only. Auto (safe): reload integrations, restart add-ons, apply Supervisor suggestions. Auto (full): also edit YAML (backup + automatic rollback) and restart Home Assistant."
+        }
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "suggest": "Suggest fixes only",
+        "auto_safe": "Auto-fix (safe actions)",
+        "auto_full": "Auto-fix (full: YAML edits, restart)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "errors": {
+        "name": "Current errors"
+      },
+      "last_analysis": {
+        "name": "Last analysis"
+      }
+    },
+    "button": {
+      "analyze": {
+        "name": "Analyze now"
+      }
+    }
+  },
+  "services": {
+    "analyze": {
+      "name": "Analyze errors",
+      "description": "Collect error logs (core, integrations, add-ons, Supervisor) and let Claude diagnose / fix them.",
+      "fields": {
+        "question": {
+          "name": "Extra question",
+          "description": "Optional: describe the problem you are seeing."
+        },
+        "mode": {
+          "name": "Fix mode",
+          "description": "Override the mode for this run."
+        },
+        "include_warnings": {
+          "name": "Include warnings",
+          "description": "Override for this run."
+        }
+      }
+    },
+    "clear_history": {
+      "name": "Clear seen-error history",
+      "description": "Forget analysed errors so the next scan analyses everything again."
+    }
+  }
+}

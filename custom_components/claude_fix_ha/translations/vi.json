@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Claude Fix HA",
+        "description": "Nhập Claude API key (lấy tại https://console.anthropic.com/settings/keys).",
+        "data": {
+          "api_key": "API key",
+          "model": "Model Claude",
+          "mode": "Chế độ sửa lỗi",
+          "language": "Ngôn ngữ báo cáo"
+        },
+        "data_description": {
+          "mode": "Gợi ý: chỉ phân tích và hướng dẫn. Tự sửa an toàn: reload integration, restart add-on, áp dụng gợi ý của Supervisor. Tự sửa toàn quyền: thêm sửa file YAML (có backup + tự hoàn tác nếu cấu hình lỗi) và restart Home Assistant."
+        }
+      },
+      "reauth_confirm": {
+        "title": "API key không hợp lệ",
+        "description": "Nhập Claude API key mới.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "API key không đúng hoặc đã bị thu hồi.",
+      "cannot_connect": "Không kết nối được tới api.anthropic.com."
+    },
+    "abort": {
+      "already_configured": "Đã cài đặt rồi.",
+      "single_instance_allowed": "Chỉ được cài một lần.",
+      "reauth_successful": "Đã cập nhật API key."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Claude Fix HA",
+        "data": {
+          "model": "Model Claude",
+          "mode": "Chế độ sửa lỗi",
+          "language": "Ngôn ngữ báo cáo",
+          "scan_interval": "Chu kỳ quét tự động (phút, 0 = chỉ quét thủ công)",
+          "include_warnings": "Phân tích cả cảnh báo (warning)",
+          "include_addons": "Đọc log add-on",
+          "include_host": "Đọc log hệ điều hành (host)",
+          "redact": "Ẩn mật khẩu, token, email trước khi gửi cho Claude",
+          "notify": "Hiện thông báo trong Home Assistant",
+          "max_turns": "Số bước điều tra tối đa của Claude"
+        },
+        "data_description": {
+          "scan_interval": "Claude chỉ được gọi khi có lỗi MỚI so với lần trước, nên không tốn token khi hệ thống ổn.",
+          "mode": "Gợi ý: chỉ phân tích và hướng dẫn. Tự sửa an toàn: reload integration, restart add-on, áp dụng gợi ý của Supervisor. Tự sửa toàn quyền: thêm sửa file YAML (có backup + tự hoàn tác nếu cấu hình lỗi) và restart Home Assistant."
+        }
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "suggest": "Chỉ gợi ý cách sửa",
+        "auto_safe": "Tự sửa an toàn",
+        "auto_full": "Tự sửa toàn quyền (gồm sửa YAML, restart)"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "errors": {
+        "name": "Lỗi hiện tại"
+      },
+      "last_analysis": {
+        "name": "Lần phân tích gần nhất"
+      }
+    },
+    "button": {
+      "analyze": {
+        "name": "Phân tích ngay"
+      }
+    }
+  },
+  "services": {
+    "analyze": {
+      "name": "Phân tích lỗi",
+      "description": "Thu thập log lỗi (core, integration, add-on, Supervisor) và gửi cho Claude để chẩn đoán / sửa.",
+      "fields": {
+        "question": {
+          "name": "Câu hỏi thêm",
+          "description": "Tuỳ chọn: mô tả vấn đề bạn đang gặp."
+        },
+        "mode": {
+          "name": "Chế độ sửa lỗi",
+          "description": "Ghi đè chế độ cho lần chạy này."
+        },
+        "include_warnings": {
+          "name": "Phân tích cả cảnh báo (warning)",
+          "description": "Ghi đè tuỳ chọn cho lần chạy này."
+        }
+      }
+    },
+    "clear_history": {
+      "name": "Xoá lịch sử lỗi đã xem",
+      "description": "Quên các lỗi đã phân tích để lần quét sau phân tích lại từ đầu."
+    }
+  }
+}

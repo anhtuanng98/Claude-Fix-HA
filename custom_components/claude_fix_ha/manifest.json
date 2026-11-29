@@ -1,0 +1,15 @@
+{
+  "domain": "claude_fix_ha",
+  "name": "Claude Fix HA",
+  "after_dependencies": ["hassio", "system_log", "repairs"],
+  "codeowners": ["@anhtuanng98"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/anhtuanng98/Claude-fix-ha",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/anhtuanng98/Claude-fix-ha/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
