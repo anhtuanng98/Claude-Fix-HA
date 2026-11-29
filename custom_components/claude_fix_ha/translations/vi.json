@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Claude Fix HA",
-        "description": "Nhập Claude API key (lấy tại https://console.anthropic.com/settings/keys).",
+        "description": "Nhập Claude API key (lấy tại {keys_url}).",
         "data": {
           "api_key": "API key",
           "model": "Model Claude",

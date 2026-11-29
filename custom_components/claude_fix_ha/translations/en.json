@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Claude Fix HA",
-        "description": "Enter your Claude API key (from https://console.anthropic.com/settings/keys).",
+        "description": "Enter your Claude API key (from {keys_url}).",
         "data": {
           "api_key": "API key",
           "model": "Claude model",

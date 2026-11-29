@@ -53,6 +53,8 @@ from .const import (
     NAME,
 )
 
+KEYS_URL = "https://console.anthropic.com/settings/keys"
+
 
 def _model_selector() -> SelectSelector:
     return SelectSelector(
@@ -120,7 +122,12 @@ class ClaudeFixConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_LANGUAGE, default=DEFAULT_LANGUAGE): _language_selector(),
             }
         )
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"keys_url": KEYS_URL},
+        )
 
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         return await self.async_step_reauth_confirm()
