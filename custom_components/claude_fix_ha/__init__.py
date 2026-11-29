@@ -48,6 +48,7 @@ from .device_profiles import DeviceProfileManager
 from .log_collector import CoreLogCapture, LogCollector, SupervisorApi
 from .panel import async_register_panel, async_unregister_panel
 from . import websocket as ws_api
+from .themes import async_setup_theme
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -157,6 +158,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ClaudeFixConfigEntry) ->
 
     integration = await async_get_integration(hass, DOMAIN)
     await async_register_panel(hass, str(integration.version))
+    entry.async_on_unload(async_setup_theme(hass))
 
     interval = int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
     if interval > 0:

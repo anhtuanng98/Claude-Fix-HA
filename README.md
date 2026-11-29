@@ -101,6 +101,10 @@ automation:
 - Integration tạo **trợ lý hội thoại** `conversation.claude_assistant`: chọn nó trong **Cài đặt › Trợ lý giọng nói** để dùng với Assist, app Home Assistant trên điện thoại, loa thông minh…
 - Claude điều khiển các entity bạn đã **expose** cho Assist, đọc trạng thái, và có thêm công cụ *phân tích lỗi* và *tổng quan nhà* (phòng, thiết bị mất kết nối).
 
+## Giao diện Fluent
+
+Integration tự thêm theme **Claude Fluent** (phong cách Windows 11 / Fluent Design: nền Mica, góc bo 8px, font Segoe UI, màu nhấn xanh, có chế độ sáng/tối). Chọn trong **Hồ sơ người dùng › Chủ đề** hoặc đặt `theme: Claude Fluent` cho dashboard. Không cần sửa YAML.
+
 ## Trang quản lý trên menu Home Assistant
 
 Sau khi cài, menu bên trái có mục **Claude Assistant** (chỉ admin thấy), giống Matter Hub / Scrypted:

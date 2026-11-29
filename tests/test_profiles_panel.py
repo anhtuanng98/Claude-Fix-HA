@@ -115,6 +115,13 @@ async def test_panel_and_websocket(hass: HomeAssistant, aioclient_mock, hass_ws_
 
     assert "claude-assistant" in hass.data[DATA_PANELS]
     client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "frontend/get_themes"})
+    themes = (await client.receive_json())["result"]["themes"]
+    assert "Claude Fluent" in themes and "modes" in themes["Claude Fluent"]
+    await hass.services.async_call("frontend", "reload_themes", {}, blocking=True)
+    await hass.async_block_till_done()
+    from homeassistant.components.frontend import DATA_THEMES
+    assert "Claude Fluent" in hass.data[DATA_THEMES]
     await client.send_json_auto_id({"type": "claude_fix_ha/info"})
     msg = await client.receive_json()
     assert msg["success"], msg
