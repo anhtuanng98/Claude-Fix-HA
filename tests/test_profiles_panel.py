@@ -5,6 +5,7 @@ from pathlib import Path
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.setup import async_setup_component
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
@@ -13,6 +14,7 @@ from custom_components.claude_fix_ha.const import DOMAIN
 
 async def _setup(hass, aioclient_mock):
     aioclient_mock.get("https://api.anthropic.com/v1/models", json={"data": []})
+    assert await async_setup_component(hass, "homeassistant", {})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -111,7 +113,7 @@ async def test_panel_and_websocket(hass: HomeAssistant, aioclient_mock, hass_ws_
     entry = await _setup(hass, aioclient_mock)
     from homeassistant.components.frontend import DATA_PANELS
 
-    assert "claude-fix-ha" in hass.data[DATA_PANELS]
+    assert "claude-assistant" in hass.data[DATA_PANELS]
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "claude_fix_ha/info"})
     msg = await client.receive_json()
@@ -129,7 +131,7 @@ async def test_panel_and_websocket(hass: HomeAssistant, aioclient_mock, hass_ws_
     assert entry.options["scan_interval"] == 0 and entry.options["mode"] == "auto_safe"
     assert entry.data["api_key"] == "sk-ant-new-key-9999"
     assert entry.state is ConfigEntryState.LOADED
-    assert "claude-fix-ha" in hass.data[DATA_PANELS]  # panel survives the reload
+    assert "claude-assistant" in hass.data[DATA_PANELS]  # panel survives the reload
 
     # invalid key is rejected
     aioclient_mock.clear_requests()

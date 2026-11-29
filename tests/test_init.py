@@ -3,6 +3,7 @@
 import logging
 
 
+from homeassistant.setup import async_setup_component
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
@@ -18,6 +19,7 @@ def _resp(content, stop="tool_use"):
 
 async def test_flow_and_analyze(hass: HomeAssistant, aioclient_mock, tmp_path) -> None:
     aioclient_mock.get("https://api.anthropic.com/v1/models", json={"data": []})
+    assert await async_setup_component(hass, "homeassistant", {})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
@@ -96,7 +98,7 @@ async def test_flow_and_analyze(hass: HomeAssistant, aioclient_mock, tmp_path) -
     assert "boom" in results[0]  # full traceback returned
     assert "private" in results[1]
 
-    state = hass.states.get("sensor.claude_fix_ha_last_analysis")
+    state = hass.states.get("sensor.claude_assistant_last_analysis")
     assert state is not None and state.attributes["issue_count"] == 1
     # second scheduled run: nothing new -> no API call
     res2 = await analyzer.async_analyze(force=False)
@@ -114,6 +116,7 @@ def test_redact():
 
 async def test_options_flow(hass: HomeAssistant, aioclient_mock) -> None:
     aioclient_mock.get("https://api.anthropic.com/v1/models", json={"data": []})
+    assert await async_setup_component(hass, "homeassistant", {})
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     await hass.config_entries.flow.async_configure(
         result["flow_id"],

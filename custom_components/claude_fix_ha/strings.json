@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Claude Fix HA",
+        "title": "Claude Assistant",
         "description": "Enter your Claude API key (from {keys_url}).",
         "data": {
           "api_key": "API key",
@@ -35,7 +35,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Claude Fix HA",
+        "title": "Claude Assistant",
         "data": {
           "model": "Claude model",
           "mode": "Fix mode",
@@ -80,6 +80,11 @@
     "button": {
       "analyze": {
         "name": "Analyze now"
+      }
+    },
+    "conversation": {
+      "assistant": {
+        "name": "Claude Assistant"
       }
     }
   },

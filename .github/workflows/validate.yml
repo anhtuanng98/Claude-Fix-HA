@@ -28,4 +28,13 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -r requirements_test.txt
+      - name: Install requirements of HA components used in tests
+        run: |
+          python - <<'PY' > extra.txt
+          import json, pathlib, homeassistant
+          base = pathlib.Path(homeassistant.__file__).parent / "components"
+          for c in ("conversation", "frontend"):
+              print("\n".join(json.loads((base / c / "manifest.json").read_text())["requirements"]))
+          PY
+          pip install -r extra.txt
       - run: pytest -q

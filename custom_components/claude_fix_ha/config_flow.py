@@ -1,4 +1,4 @@
-"""Config flow for Claude Fix HA."""
+"""Config flow for Claude Assistant."""
 
 from __future__ import annotations
 

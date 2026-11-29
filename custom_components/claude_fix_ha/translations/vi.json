@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Claude Fix HA",
+        "title": "Claude Assistant",
         "description": "Nhập Claude API key (lấy tại {keys_url}).",
         "data": {
           "api_key": "API key",
@@ -35,7 +35,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Claude Fix HA",
+        "title": "Claude Assistant",
         "data": {
           "model": "Model Claude",
           "mode": "Chế độ sửa lỗi",
@@ -80,6 +80,11 @@
     "button": {
       "analyze": {
         "name": "Phân tích ngay"
+      }
+    },
+    "conversation": {
+      "assistant": {
+        "name": "Claude Assistant"
       }
     }
   },

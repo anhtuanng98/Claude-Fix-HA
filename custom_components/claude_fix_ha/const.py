@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "claude_fix_ha"
-NAME = "Claude Fix HA"
+NAME = "Claude Assistant"
 
 ANTHROPIC_API_URL = "https://api.anthropic.com/v1"
 ANTHROPIC_VERSION = "2023-06-01"
@@ -55,7 +55,7 @@ SERVICE_SAVE_PROFILES = "save_device_profiles"
 SERVICE_RESTORE_PROFILE = "restore_device_profile"
 SERVICE_LIST_PROFILES = "list_device_profiles"
 
-PANEL_URL = "claude-fix-ha"
+PANEL_URL = "claude-assistant"
 PANEL_STATIC = "/claude_fix_ha_static"
 PANEL_COMPONENT = "claude-fix-ha-panel"
 

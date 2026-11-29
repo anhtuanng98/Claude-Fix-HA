@@ -1,4 +1,4 @@
-"""Claude Fix HA – read Home Assistant error logs and fix/suggest fixes with Claude."""
+"""Claude Assistant (formerly Claude Fix HA) – read Home Assistant error logs and fix/suggest fixes with Claude."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ from . import websocket as ws_api
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
+PLATFORMS = [Platform.SENSOR, Platform.BUTTON, Platform.CONVERSATION]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 type ClaudeFixConfigEntry = ConfigEntry[Analyzer]
@@ -69,7 +69,7 @@ def _get_analyzer(hass: HomeAssistant) -> Analyzer:
     for entry in hass.config_entries.async_entries(DOMAIN):
         if entry.state is ConfigEntryState.LOADED:
             return entry.runtime_data
-    raise ServiceValidationError("Claude Fix HA is not set up")
+    raise ServiceValidationError("Claude Assistant is not set up")
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:

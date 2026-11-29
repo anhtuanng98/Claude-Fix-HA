@@ -53,7 +53,7 @@ from .util import redact, truncate
 _LOGGER = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """You are an expert Home Assistant engineer embedded inside a user's Home Assistant \
-instance as the "Claude Fix HA" integration. You receive a snapshot of current problems: core/integration \
+instance as the "Claude Assistant" integration. You receive a snapshot of current problems: core/integration \
 log errors, failed config entries, repair issues, Supervisor resolution-center issues, add-on, Supervisor \
 and host log errors.
 
@@ -112,7 +112,7 @@ STATUS_TEXT = {
 }
 LABELS = {
     "vi": {
-        "title": "Claude Fix HA – Báo cáo lỗi",
+        "title": "Claude Assistant – Báo cáo lỗi",
         "summary": "Tóm tắt",
         "component": "Thành phần",
         "cause": "Nguyên nhân",
@@ -123,7 +123,7 @@ LABELS = {
         "no_errors": "Không phát hiện lỗi nào. Hệ thống đang ổn 👍",
     },
     "en": {
-        "title": "Claude Fix HA – Error report",
+        "title": "Claude Assistant – Error report",
         "summary": "Summary",
         "component": "Component",
         "cause": "Cause",
@@ -275,7 +275,7 @@ class Analyzer:
             system += "\n" + SCRYPTED_KNOWLEDGE
         user_text = redact(self._render_snapshot(snap, new), redact_on)
         if cameras:
-            user_text += "\n\n## Imou/Dahua cameras configured in Claude Fix HA (camera_* tools)\n" + "\n".join(
+            user_text += "\n\n## Imou/Dahua cameras configured in Claude Assistant (camera_* tools)\n" + "\n".join(
                 f"- {c.name} ({c.host})" for c in cameras
             )
         if question:

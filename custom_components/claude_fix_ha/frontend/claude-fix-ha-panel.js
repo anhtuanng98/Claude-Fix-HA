@@ -1,9 +1,14 @@
-// Claude Fix HA – sidebar panel (vanilla web component, no build step)
+// Claude Assistant – sidebar panel (vanilla web component, no build step)
 
 const T = {
   vi: {
-    title: "Claude Fix HA",
-    tabs: { overview: "Tổng quan", settings: "Cài đặt", profiles: "Hồ sơ thiết bị", history: "Lịch sử" },
+    title: "Claude Assistant",
+    tabs: { chat: "Trò chuyện", overview: "Lỗi & sửa lỗi", settings: "Cài đặt", profiles: "Hồ sơ thiết bị", history: "Lịch sử" },
+    chatHello: "Xin chào! Mình là Claude Assistant. Bạn có thể nhờ mình bật/tắt thiết bị, hỏi trạng thái, kiểm tra thiết bị mất kết nối hay tìm lỗi Home Assistant.",
+    chatPlaceholder: "Nhập yêu cầu, ví dụ: tắt hết đèn phòng khách",
+    send: "Gửi",
+    newChat: "Cuộc trò chuyện mới",
+    thinking: "Đang xử lý…",
     pending: "Lỗi hiện tại",
     lastRun: "Lần phân tích gần nhất",
     never: "Chưa chạy",
@@ -65,8 +70,13 @@ const T = {
     issues: "Số lỗi",
   },
   en: {
-    title: "Claude Fix HA",
-    tabs: { overview: "Overview", settings: "Settings", profiles: "Device profiles", history: "History" },
+    title: "Claude Assistant",
+    tabs: { chat: "Chat", overview: "Errors & fixes", settings: "Settings", profiles: "Device profiles", history: "History" },
+    chatHello: "Hi! I'm Claude Assistant. Ask me to control devices, check states or find Home Assistant problems.",
+    chatPlaceholder: "Type a request, e.g. turn off all living room lights",
+    send: "Send",
+    newChat: "New conversation",
+    thinking: "Working…",
     pending: "Current errors",
     lastRun: "Last analysis",
     never: "Never",
@@ -159,7 +169,9 @@ class ClaudeFixHaPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._tab = "overview";
+    this._tab = "chat";
+    this._chat = [];
+    this._convId = null;
     this._info = null;
     this._busy = false;
     this._msg = "";
@@ -200,7 +212,7 @@ class ClaudeFixHaPanel extends HTMLElement {
   }
 
   connectedCallback() {
-    this._timer = setInterval(() => { if (!this._busy && this._tab !== "settings") this._load(); }, 15000);
+    this._timer = setInterval(() => { if (!this._busy && !["settings", "chat"].includes(this._tab)) this._load(); }, 15000);
   }
 
   disconnectedCallback() {
@@ -255,11 +267,11 @@ class ClaudeFixHaPanel extends HTMLElement {
     else if (!i) body = `<div class="card">…</div>`;
     else if (!i.loaded && this._tab !== "settings")
       body = `<div class="card err">${t.notLoaded}${esc(i.state)})</div>` + this._settingsHtml();
-    else body = { overview: () => this._overviewHtml(), settings: () => this._settingsHtml(), profiles: () => this._profilesHtml(), history: () => this._historyHtml() }[this._tab]();
+    else body = { chat: () => this._chatHtml(), overview: () => this._overviewHtml(), settings: () => this._settingsHtml(), profiles: () => this._profilesHtml(), history: () => this._historyHtml() }[this._tab]();
 
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
-      <div class="toolbar"><ha-menu-button></ha-menu-button><div class="title">🤖 ${t.title}</div></div>
+      <div class="toolbar"><ha-menu-button></ha-menu-button><div class="title">✨ ${t.title}</div></div>
       <div class="tabs">${tabs}</div>
       <div class="content">
         ${this._msg ? `<div class="card ok">${esc(this._msg)}</div>` : ""}
@@ -269,6 +281,48 @@ class ClaudeFixHaPanel extends HTMLElement {
     const btn = this.shadowRoot.querySelector("ha-menu-button");
     if (btn) { btn.hass = this._hass; btn.narrow = this._narrow; }
     this._bind();
+  }
+
+  _chatHtml() {
+    const t = this.t;
+    const msgs = [{ role: "assistant", text: t.chatHello }, ...this._chat]
+      .map((m) => `<div class="msg ${m.role}">${m.role === "assistant" ? md(m.text) : esc(m.text)}</div>`)
+      .join("");
+    return `
+      <div class="card chat">
+        <div class="msgs" id="msgs">${msgs}${this._busy ? `<div class="msg assistant muted">${t.thinking}</div>` : ""}</div>
+        <div class="row">
+          <textarea id="chatinput" rows="2" placeholder="${esc(t.chatPlaceholder)}" ${this._busy ? "disabled" : ""}></textarea>
+        </div>
+        <div class="row">
+          <button id="send" class="primary" ${this._busy ? "disabled" : ""}>${t.send}</button>
+          <button id="newchat" ${this._busy ? "disabled" : ""}>${t.newChat}</button>
+        </div>
+      </div>`;
+  }
+
+  async _send() {
+    const box = this.shadowRoot.getElementById("chatinput");
+    const text = box.value.trim();
+    if (!text || !this._info?.agent_id) return;
+    this._chat.push({ role: "user", text });
+    this._busy = true; this._err = ""; this._render();
+    try {
+      const r = await this._hass.callWS({
+        type: "conversation/process", text, agent_id: this._info.agent_id,
+        language: this._hass.language, ...(this._convId ? { conversation_id: this._convId } : {}),
+      });
+      this._convId = r.conversation_id;
+      this._chat.push({ role: "assistant", text: r.response?.speech?.plain?.speech || "…" });
+    } catch (e) {
+      this._chat.push({ role: "assistant", text: "⚠️ " + (e.message || String(e)) });
+    }
+    this._busy = false;
+    this._render();
+    const msgs = this.shadowRoot.getElementById("msgs");
+    if (msgs) msgs.scrollTop = msgs.scrollHeight;
+    const input = this.shadowRoot.getElementById("chatinput");
+    if (input) input.focus();
   }
 
   _overviewHtml() {
@@ -371,6 +425,10 @@ class ClaudeFixHaPanel extends HTMLElement {
     const root = this.shadowRoot;
     root.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => this._setTab(b.dataset.tab)));
     const on = (id, fn) => { const el = root.getElementById(id); if (el) el.addEventListener("click", fn); };
+    on("send", () => this._send());
+    on("newchat", () => { this._chat = []; this._convId = null; this._render(); });
+    const ci = root.getElementById("chatinput");
+    if (ci) ci.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); this._send(); } });
     on("analyze", () => {
       const question = root.getElementById("question").value.trim();
       const mode = root.getElementById("runmode").value;
@@ -437,6 +495,11 @@ const STYLE = `
   code { background: var(--secondary-background-color); padding: 1px 4px; border-radius: 4px; }
   table { width:100%; border-collapse: collapse; } td, th { text-align:left; padding:6px; border-bottom:1px solid var(--divider-color); vertical-align: top; }
   details { margin: 6px 0; }
+  .chat .msgs { max-height: 60vh; overflow-y: auto; display:flex; flex-direction:column; gap:8px; padding-bottom:8px; }
+  .msg { max-width: 85%; padding: 8px 12px; border-radius: 14px; line-height: 1.4; }
+  .msg p { margin: 4px 0; }
+  .msg.user { align-self: flex-end; background: var(--primary-color); color: var(--text-primary-color, #fff); white-space: pre-wrap; }
+  .msg.assistant { align-self: flex-start; background: var(--secondary-background-color); }
 `;
 
 customElements.define("claude-fix-ha-panel", ClaudeFixHaPanel);

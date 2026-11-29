@@ -291,7 +291,7 @@ class DeviceProfileManager:
                 f"Thiết bị **{device.name_by_user or device.name}** (S/N `{device.serial_number}`) vừa được "
                 f"ghép lại. Gọi dịch vụ `claude_fix_ha.restore_device_profile` với thiết bị này để khôi phục "
                 f"tên, entity ID, hiển thị dưới dạng và automation như trước.",
-                title="Claude Fix HA – Có hồ sơ thiết bị cũ",
+                title="Claude Assistant – Có hồ sơ thiết bị cũ",
                 notification_id=f"{NOTIFICATION_ID}_{device_id}",
             )
             return
@@ -548,7 +548,7 @@ class DeviceProfileManager:
         persistent_notification.async_create(
             self.hass,
             "\n".join(f"- {line}" for line in report),
-            title=f"Claude Fix HA – Đã khôi phục {result['device']} (S/N {profile['serial']})",
+            title=f"Claude Assistant – Đã khôi phục {result['device']} (S/N {profile['serial']})",
             notification_id=f"{NOTIFICATION_ID}_{device_id}",
         )
         _LOGGER.info("Restored profile for %s: %s", result["device"], report)

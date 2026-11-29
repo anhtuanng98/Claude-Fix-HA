@@ -1,4 +1,4 @@
-# Claude Fix HA
+# Claude Assistant (trước đây: Claude Fix HA)
 
 [![hacs](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://hacs.xyz)
 [![Validate](https://github.com/anhtuanng98/Claude-fix-ha/actions/workflows/validate.yml/badge.svg)](https://github.com/anhtuanng98/Claude-fix-ha/actions/workflows/validate.yml)
@@ -95,9 +95,15 @@ automation:
 | Hiện thông báo | Bật |
 | Số bước điều tra tối đa | 12 |
 
+## Ra lệnh cho Claude
+
+- Tab **Trò chuyện** trên trang Claude Assistant: gõ yêu cầu như *"tắt hết đèn phòng khách"*, *"thiết bị nào mất kết nối?"*, *"vì sao camera load chậm?"*.
+- Integration tạo **trợ lý hội thoại** `conversation.claude_assistant`: chọn nó trong **Cài đặt › Trợ lý giọng nói** để dùng với Assist, app Home Assistant trên điện thoại, loa thông minh…
+- Claude điều khiển các entity bạn đã **expose** cho Assist, đọc trạng thái, và có thêm công cụ *phân tích lỗi* và *tổng quan nhà* (phòng, thiết bị mất kết nối).
+
 ## Trang quản lý trên menu Home Assistant
 
-Sau khi cài, menu bên trái có mục **Claude Fix HA** (chỉ admin thấy), giống Matter Hub / Scrypted:
+Sau khi cài, menu bên trái có mục **Claude Assistant** (chỉ admin thấy), giống Matter Hub / Scrypted:
 
 - **Tổng quan**: số lỗi hiện tại, báo cáo mới nhất, ô hỏi thêm, nút *Phân tích ngay* (chọn chế độ cho từng lần chạy).
 - **Cài đặt**: đổi Claude API key (được kiểm tra trước khi lưu), model, ngôn ngữ, chế độ sửa lỗi, **quét tự động hoặc thủ công** và chu kỳ quét, nguồn log, ẩn thông tin nhạy cảm, camera Imou/Dahua, hồ sơ thiết bị. Lưu là áp dụng ngay, không cần khởi động lại HA.

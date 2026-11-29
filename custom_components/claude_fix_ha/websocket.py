@@ -9,7 +9,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .claude_client import ClaudeApiError, ClaudeAuthError, ClaudeClient
@@ -107,7 +107,7 @@ def async_register(hass: HomeAssistant) -> None:
 def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     entry = _entry(hass)
     if entry is None:
-        connection.send_error(msg["id"], "not_setup", "Claude Fix HA is not set up")
+        connection.send_error(msg["id"], "not_setup", "Claude Assistant is not set up")
         return
     loaded = entry.state is ConfigEntryState.LOADED
     analyzer = entry.runtime_data if loaded else None
@@ -145,6 +145,9 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
             "profiles": analyzer.profiles.summary() if analyzer and analyzer.profiles else [],
             "restore_results": analyzer.profiles.last_results if analyzer and analyzer.profiles else [],
             "devices": devices,
+            "agent_id": er.async_get(hass).async_get_entity_id(
+                "conversation", DOMAIN, f"{entry.entry_id}_assistant"
+            ),
         },
     )
 
@@ -157,7 +160,7 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
 async def ws_save_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
     entry = _entry(hass)
     if entry is None:
-        connection.send_error(msg["id"], "not_setup", "Claude Fix HA is not set up")
+        connection.send_error(msg["id"], "not_setup", "Claude Assistant is not set up")
         return
     try:
         new = SETTINGS_SCHEMA(msg["settings"])
