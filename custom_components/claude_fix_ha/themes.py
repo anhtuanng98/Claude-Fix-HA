@@ -32,6 +32,11 @@ _COMMON: dict[str, Any] = {
     "state-switch-active-color": "var(--primary-color)",
     "state-climate-cool-color": "#0078D4",
     "state-climate-heat-color": "#F7630C",
+    # popups (dialogs, more-info, bottom sheets, menus): solid, no blur / transparency
+    "dialog-backdrop-filter": "none",
+    "ha-dialog-scrim-backdrop-filter": "none",
+    "ha-dialog-surface-backdrop-filter": "none",
+    "mdc-dialog-scrim-color": "rgba(0, 0, 0, 0.4)",
 }
 
 LIGHT: dict[str, Any] = {
@@ -45,7 +50,10 @@ LIGHT: dict[str, Any] = {
     "primary-background-color": "#F3F3F3",
     "secondary-background-color": "#FAFAFA",
     "lovelace-background": "linear-gradient(135deg, #DCE6F4 0%, #F3F3F3 45%, #E9F0EC 100%) fixed",
-    "card-background-color": "rgba(255, 255, 255, 0.72)",
+    "card-background-color": "#FFFFFF",
+    "mdc-theme-surface": "#FFFFFF",
+    "ha-dialog-surface-background": "#FFFFFF",
+    "ha-bottom-sheet-surface-background": "#FFFFFF",
     "ha-card-background": "rgba(255, 255, 255, 0.72)",
     "ha-card-border-color": "rgba(0, 0, 0, 0.0578)",
     "ha-card-box-shadow": "0 2px 4px rgba(0, 0, 0, 0.04)",
@@ -77,7 +85,10 @@ DARK: dict[str, Any] = {
     "primary-background-color": "#202020",
     "secondary-background-color": "#2B2B2B",
     "lovelace-background": "linear-gradient(135deg, #1B2533 0%, #202020 45%, #1E2622 100%) fixed",
-    "card-background-color": "rgba(43, 43, 43, 0.78)",
+    "card-background-color": "#2B2B2B",
+    "mdc-theme-surface": "#2B2B2B",
+    "ha-dialog-surface-background": "#2B2B2B",
+    "ha-bottom-sheet-surface-background": "#2B2B2B",
     "ha-card-background": "rgba(43, 43, 43, 0.78)",
     "ha-card-border-color": "rgba(255, 255, 255, 0.0698)",
     "ha-card-box-shadow": "0 2px 4px rgba(0, 0, 0, 0.26)",
