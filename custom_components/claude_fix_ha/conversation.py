@@ -7,7 +7,6 @@ import logging
 from typing import Any, Literal
 
 import voluptuous as vol
-from voluptuous_openapi import convert
 
 from homeassistant.components import conversation
 from homeassistant.const import MATCH_ALL
@@ -110,11 +109,77 @@ class AssistantToolsAPI(llm.API):
 
 
 # ------------------------------------------------------------- conversion
+_TYPES = {str: "string", int: "integer", float: "number", bool: "boolean", list: "array", dict: "object"}
+
+
+def _convert_value(v: Any, serializer: Any = None) -> dict[str, Any]:
+    """Best-effort voluptuous -> JSON schema (no external library needed)."""
+    if serializer is not None:
+        try:
+            out = serializer(v)
+            if isinstance(out, dict) and out:
+                return out
+        except Exception:  # noqa: BLE001
+            pass
+    if isinstance(v, vol.Schema):
+        return _convert_value(v.schema, serializer)
+    if isinstance(v, dict):
+        props: dict[str, Any] = {}
+        required: list[str] = []
+        for key, val in v.items():
+            name = str(getattr(key, "schema", key))
+            props[name] = _convert_value(val, serializer)
+            desc = getattr(key, "description", None)
+            if isinstance(desc, str):
+                props[name]["description"] = desc
+            if isinstance(key, vol.Required):
+                required.append(name)
+        schema: dict[str, Any] = {"type": "object", "properties": props}
+        if required:
+            schema["required"] = required
+        return schema
+    if isinstance(v, list):
+        return {"type": "array", "items": _convert_value(v[0], serializer) if v else {}}
+    if isinstance(v, vol.In):
+        container = v.container
+        return {"enum": list(container.keys() if isinstance(container, dict) else container)}
+    if isinstance(v, vol.Coerce):
+        return {"type": _TYPES.get(v.type, "string")}
+    if isinstance(v, (vol.All, vol.Any)):
+        for item in v.validators:
+            out = _convert_value(item, serializer)
+            if out:
+                return out
+        return {}
+    if isinstance(v, type) and v in _TYPES:
+        return {"type": _TYPES[v]}
+    name = getattr(v, "__name__", "")
+    if name in ("string", "entity_id", "slug"):
+        return {"type": "string"}
+    if name in ("ensure_list", "entity_ids"):
+        return {"type": "array", "items": {"type": "string"}}
+    if name in ("boolean",):
+        return {"type": "boolean"}
+    if name in ("positive_int", "positive_float", "small_float"):
+        return {"type": "number"}
+    return {}
+
+
+def _convert(schema: Any, serializer: Any) -> dict[str, Any]:
+    try:  # use HA's converter when the library is available
+        from voluptuous_openapi import convert  # noqa: PLC0415
+
+        return convert(schema, custom_serializer=serializer)
+    except Exception:  # noqa: BLE001 - library missing (HA 2026.11+) or unsupported validator
+        out = _convert_value(schema, serializer)
+        return out if out.get("type") == "object" else {"type": "object", "properties": {}}
+
+
 def _tool_schema(tool: llm.Tool, serializer: Any) -> dict[str, Any]:
     return {
         "name": tool.name,
         "description": tool.description or tool.name,
-        "input_schema": convert(tool.parameters, custom_serializer=serializer),
+        "input_schema": _convert(tool.parameters, serializer),
     }
 
 

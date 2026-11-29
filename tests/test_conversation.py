@@ -42,3 +42,32 @@ async def test_chat_with_tools(hass: HomeAssistant, aioclient_mock) -> None:
     tool_result = calls[1]["messages"][-1]["content"][0]
     assert tool_result["type"] == "tool_result" and "light.phong_khach" in tool_result["content"]
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_schema_fallback_without_library(monkeypatch) -> None:
+    import builtins
+    import voluptuous as vol
+    from homeassistant.helpers import config_validation as cv
+    from custom_components.claude_fix_ha.conversation import _convert
+
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):
+        if name == "voluptuous_openapi":
+            raise ModuleNotFoundError(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+    schema = vol.Schema({
+        vol.Required("name"): cv.string,
+        vol.Optional("area"): vol.All(cv.ensure_list, [cv.string]),
+        vol.Optional("brightness"): vol.Coerce(int),
+        vol.Optional("mode"): vol.In(["a", "b"]),
+        vol.Optional("only_unavailable", default=False): bool,
+    })
+    out = _convert(schema, None)
+    assert out["type"] == "object" and out["required"] == ["name"]
+    assert out["properties"]["name"] == {"type": "string"}
+    assert out["properties"]["brightness"] == {"type": "integer"}
+    assert out["properties"]["mode"] == {"enum": ["a", "b"]}
+    assert out["properties"]["only_unavailable"] == {"type": "boolean"}
