@@ -26,6 +26,7 @@ from .const import (
     MAX_TRACEBACK,
     SUPERVISOR_LOG_LINES,
 )
+from .scrypted import SCRYPTED_LOG_LINES, is_scrypted, parse_scrypted_logs
 from .util import fingerprint, integration_from_logger, normalise, strip_ansi, truncate
 
 _LOGGER = logging.getLogger(__name__)
@@ -272,6 +273,7 @@ class Snapshot:
     supervisor_lines: list[str] = field(default_factory=list)
     host_lines: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    scrypted_slug: str | None = None
 
     def signatures(self) -> set[str]:
         """Stable ids of every problem, used to decide if something is new."""
@@ -285,6 +287,8 @@ class Snapshot:
                 sigs.add(f"addon:{slug}:{fingerprint(normalise(line))}")
             if info.get("state") == "error":
                 sigs.add(f"addon:{slug}:state_error")
+            for f in info.get("scrypted_findings", []):
+                sigs.add(f"scrypted:{f.get('problem')}:{f.get('camera') or f.get('line')}")
         for line in self.supervisor_lines:
             sigs.add(f"supervisor:{fingerprint(normalise(line))}")
         for line in self.host_lines:
@@ -452,11 +456,17 @@ class LogCollector:
                     "update_available": addon.get("update_available"),
                     "lines": [],
                 }
+                scrypted = is_scrypted(slug, addon.get("name"))
                 try:
-                    text = await self.supervisor.get_addon_logs(slug, ADDON_LOG_LINES)
-                    info["lines"] = filter_error_lines(text, include_warnings)
+                    if scrypted:
+                        snap.scrypted_slug = slug
+                        text = await self.supervisor.get_addon_logs(slug, SCRYPTED_LOG_LINES)
+                        info["lines"], info["scrypted_findings"] = parse_scrypted_logs(text)
+                    else:
+                        text = await self.supervisor.get_addon_logs(slug, ADDON_LOG_LINES)
+                        info["lines"] = filter_error_lines(text, include_warnings)
                 except Exception as err:  # noqa: BLE001
                     info["log_error"] = str(err)
-                if info["lines"] or state == "error":
+                if info["lines"] or state == "error" or info.get("scrypted_findings"):
                     snap.addons[slug] = info
         return snap

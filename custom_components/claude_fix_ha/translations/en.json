@@ -46,11 +46,13 @@
           "include_host": "Read host (OS) logs",
           "redact": "Redact passwords, tokens, e-mails before sending to Claude",
           "notify": "Show a persistent notification",
-          "max_turns": "Max investigation steps for Claude"
+          "max_turns": "Max investigation steps for Claude",
+          "cameras": "Imou / Dahua cameras (one per line: name | IP | user | password)"
         },
         "data_description": {
           "scan_interval": "Claude is only called when there are NEW errors since last time.",
-          "mode": "Suggest: analyse and explain only. Auto (safe): reload integrations, restart add-ons, apply Supervisor suggestions. Auto (full): also edit YAML (backup + automatic rollback) and restart Home Assistant."
+          "mode": "Suggest: analyse and explain only. Auto (safe): reload integrations, restart add-ons, apply Supervisor suggestions. Auto (full): also edit YAML (backup + automatic rollback) and restart Home Assistant.",
+          "cameras": "Lets Claude read and fix the camera encoder (H.264, FPS, keyframe interval) for HomeKit via Scrypted. Use the same name as in Scrypted, e.g. Front Yard | 192.168.1.50 | admin | SAFETYCODE. For Imou the password is the safety code on the camera label."
         }
       }
     }

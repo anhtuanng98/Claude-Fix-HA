@@ -25,6 +25,7 @@ from homeassistant.helpers.selector import (
 
 from .claude_client import ClaudeApiError, ClaudeAuthError, ClaudeClient
 from .const import (
+    CONF_CAMERAS,
     CONF_API_KEY,
     CONF_INCLUDE_ADDONS,
     CONF_INCLUDE_HOST,
@@ -163,6 +164,7 @@ class ClaudeFixOptionsFlow(OptionsFlow):
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
+            user_input.setdefault(CONF_CAMERAS, "")
             return self.async_create_entry(data=user_input)
 
         o = self.config_entry.options
@@ -187,6 +189,9 @@ class ClaudeFixOptionsFlow(OptionsFlow):
                 ): BooleanSelector(),
                 vol.Required(CONF_REDACT, default=o.get(CONF_REDACT, DEFAULT_REDACT)): BooleanSelector(),
                 vol.Required(CONF_NOTIFY, default=o.get(CONF_NOTIFY, DEFAULT_NOTIFY)): BooleanSelector(),
+                vol.Optional(
+                    CONF_CAMERAS, description={"suggested_value": o.get(CONF_CAMERAS, "")}
+                ): TextSelector(TextSelectorConfig(multiline=True)),
                 vol.Required(CONF_MAX_TURNS, default=o.get(CONF_MAX_TURNS, DEFAULT_MAX_TURNS)): NumberSelector(
                     NumberSelectorConfig(min=1, max=30, step=1, mode=NumberSelectorMode.BOX)
                 ),

@@ -15,8 +15,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .camera import parse_cameras
 from .claude_client import ClaudeAuthError, ClaudeClient
 from .const import (
+    CONF_CAMERAS,
     CONF_INCLUDE_ADDONS,
     CONF_INCLUDE_HOST,
     CONF_INCLUDE_WARNINGS,
@@ -44,6 +46,7 @@ from .const import (
     STORAGE_VERSION,
 )
 from .fixer import Toolset
+from .scrypted import SCRYPTED_KNOWLEDGE
 from .log_collector import FAILED_ENTRY_STATES, LogCollector, Snapshot
 from .util import redact, truncate
 
@@ -255,7 +258,10 @@ class Analyzer:
         if not force and not question and not new:
             return {"status": "no_new_errors", "time": dt_util.now().isoformat()}
 
-        toolset = Toolset(self.hass, self.collector, mode, redact_on)
+        cameras = parse_cameras(_opt(entry, CONF_CAMERAS, ""))
+        toolset = Toolset(
+            self.hass, self.collector, mode, redact_on, cameras=cameras, scrypted_slug=snap.scrypted_slug
+        )
         system = SYSTEM_PROMPT.format(
             mode_instructions=MODE_TEXT.get(mode, MODE_TEXT["suggest"]),
             language=LANGUAGES.get(language, language),
@@ -264,7 +270,13 @@ class Analyzer:
             supervisor="available" if self.collector.supervisor.available else "not available",
             now=dt_util.now().strftime("%Y-%m-%d %H:%M"),
         )
+        if snap.scrypted_slug or cameras:
+            system += "\n" + SCRYPTED_KNOWLEDGE
         user_text = redact(self._render_snapshot(snap, new), redact_on)
+        if cameras:
+            user_text += "\n\n## Imou/Dahua cameras configured in Claude Fix HA (camera_* tools)\n" + "\n".join(
+                f"- {c.name} ({c.host})" for c in cameras
+            )
         if question:
             user_text += f"\n\n## User question\n{question}"
 
@@ -399,6 +411,8 @@ class Analyzer:
                     f"### {info.get('name')} (slug={slug}, state={info.get('state')}, "
                     f"version={info.get('version')}, update_available={info.get('update_available')})"
                 )
+                for f in info.get("scrypted_findings", []):
+                    parts.append(f"FINDING: {json.dumps(f, ensure_ascii=False)}")
                 if info.get("log_error"):
                     parts.append(f"(could not read logs: {info['log_error']})")
                 parts += info.get("lines", [])

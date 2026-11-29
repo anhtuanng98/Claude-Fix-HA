@@ -19,6 +19,7 @@ CONF_INCLUDE_HOST = "include_host"
 CONF_REDACT = "redact"
 CONF_NOTIFY = "notify"
 CONF_MAX_TURNS = "max_turns"
+CONF_CAMERAS = "cameras"
 
 MODE_SUGGEST = "suggest"
 MODE_AUTO_SAFE = "auto_safe"

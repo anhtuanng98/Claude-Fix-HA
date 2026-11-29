@@ -110,3 +110,28 @@ def test_redact():
     s = redact('password: hunter2 url=http://u:p@host/x Bearer abc.def mail a@b.com /usr/src/homeassistant/homeassistant/components/mqtt/client_very_long_name.py')
     assert "hunter2" not in s and "u:p@" not in s and "a@b.com" not in s
     assert "components/mqtt/client_very_long_name.py" in s
+
+
+async def test_options_flow(hass: HomeAssistant, aioclient_mock) -> None:
+    aioclient_mock.get("https://api.anthropic.com/v1/models", json={"data": []})
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+    await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"api_key": "k", "model": "claude-sonnet-5-5", "mode": "suggest", "language": "vi"},
+    )
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    flow = await hass.config_entries.options.async_configure(
+        flow["flow_id"],
+        {
+            "model": "claude-haiku-5-5", "mode": "auto_safe", "language": "vi", "scan_interval": 0,
+            "include_warnings": False, "include_addons": True, "include_host": False,
+            "redact": True, "notify": True, "max_turns": 10,
+            "cameras": "Front Yard | 192.168.1.50 | admin | X",
+        },
+    )
+    assert flow["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert entry.options["cameras"].startswith("Front Yard")
+    assert entry.runtime_data.client.model == "claude-haiku-5-5"

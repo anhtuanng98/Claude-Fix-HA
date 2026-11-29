@@ -46,11 +46,13 @@
           "include_host": "Đọc log hệ điều hành (host)",
           "redact": "Ẩn mật khẩu, token, email trước khi gửi cho Claude",
           "notify": "Hiện thông báo trong Home Assistant",
-          "max_turns": "Số bước điều tra tối đa của Claude"
+          "max_turns": "Số bước điều tra tối đa của Claude",
+          "cameras": "Camera Imou / Dahua (mỗi dòng: tên | IP | user | mật khẩu)"
         },
         "data_description": {
           "scan_interval": "Claude chỉ được gọi khi có lỗi MỚI so với lần trước, nên không tốn token khi hệ thống ổn.",
-          "mode": "Gợi ý: chỉ phân tích và hướng dẫn. Tự sửa an toàn: reload integration, restart add-on, áp dụng gợi ý của Supervisor. Tự sửa toàn quyền: thêm sửa file YAML (có backup + tự hoàn tác nếu cấu hình lỗi) và restart Home Assistant."
+          "mode": "Gợi ý: chỉ phân tích và hướng dẫn. Tự sửa an toàn: reload integration, restart add-on, áp dụng gợi ý của Supervisor. Tự sửa toàn quyền: thêm sửa file YAML (có backup + tự hoàn tác nếu cấu hình lỗi) và restart Home Assistant.",
+          "cameras": "Cho phép Claude đọc và chỉnh bộ mã hoá của camera (H.264, FPS, khoảng keyframe) để xem trên HomeKit qua Scrypted. Đặt tên giống trong Scrypted, ví dụ Front Yard | 192.168.1.50 | admin | MÃANTOÀN. Với Imou, mật khẩu là mã an toàn (safety code) in trên tem camera."
         }
       }
     }

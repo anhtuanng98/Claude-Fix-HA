@@ -13,7 +13,9 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
 from .const import ADDON_LOG_LINES, DOMAIN, MAX_TOOL_OUTPUT, MODE_AUTO_FULL, MODE_AUTO_SAFE
+from .camera import CameraConfig, DahuaCamera
 from .log_collector import LogCollector
+from .scrypted import SCRYPTED_LOG_LINES, is_scrypted
 from .util import redact, truncate
 
 _LOGGER = logging.getLogger(__name__)
@@ -102,9 +104,17 @@ class Toolset:
     """Executes Claude's tool calls with mode-based permissions."""
 
     def __init__(
-        self, hass: HomeAssistant, collector: LogCollector, mode: str, redact_enabled: bool
+        self,
+        hass: HomeAssistant,
+        collector: LogCollector,
+        mode: str,
+        redact_enabled: bool,
+        cameras: list[CameraConfig] | None = None,
+        scrypted_slug: str | None = None,
     ) -> None:
         self.hass = hass
+        self.cameras = {c.name.lower(): c for c in cameras or []}
+        self.scrypted_slug = scrypted_slug
         self.collector = collector
         self.mode = mode
         self.redact_enabled = redact_enabled
@@ -189,6 +199,72 @@ class Toolset:
                     },
                 },
             ]
+        if self.collector.supervisor.available:
+            tools.append(
+                {
+                    "name": "get_scrypted_logs",
+                    "description": (
+                        "Raw Scrypted add-on log (includes HomeKit / Rebroadcast / camera plugin console "
+                        "lines). Optional case-insensitive 'grep' text filter."
+                    ),
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {
+                            "lines": {"type": "integer", "minimum": 50, "maximum": 3000},
+                            "grep": {"type": "string"},
+                        },
+                    },
+                }
+            )
+        if self.cameras:
+            tools += [
+                {
+                    "name": "list_cameras",
+                    "description": "Imou/Dahua cameras the user configured (name, IP, RTSP URLs).",
+                    "input_schema": {"type": "object", "properties": {}},
+                },
+                {
+                    "name": "camera_get_encode",
+                    "description": (
+                        "Read the video encoder settings (codec, fps, GOP, bitrate, profile, resolution, "
+                        "smart codec) of a configured Imou/Dahua camera, main and sub streams."
+                    ),
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {"camera": {"type": "string", "description": "camera name"}},
+                        "required": ["camera"],
+                    },
+                },
+            ]
+        if self.mode in (MODE_AUTO_SAFE, MODE_AUTO_FULL) and self.cameras:
+            tools.append(
+                {
+                    "name": "camera_set_encode",
+                    "description": (
+                        "Change encoder settings of a configured Imou/Dahua camera stream. Typical HomeKit fix: "
+                        "compression H.264, fps 15, gop 60 (=4 s), bitrate_control VBR, profile High, "
+                        "disable_smart_codec true. Read the current values first and only send the fields "
+                        "you change. The stream restarts for a few seconds."
+                    ),
+                    "input_schema": {
+                        "type": "object",
+                        "properties": {
+                            "camera": {"type": "string"},
+                            "stream": {"type": "string", "enum": ["main", "sub", "sub2"]},
+                            "compression": {"type": "string", "enum": ["H.264", "H.265"]},
+                            "fps": {"type": "integer", "minimum": 5, "maximum": 30},
+                            "gop": {"type": "integer", "minimum": 10, "maximum": 200},
+                            "bitrate_kbps": {"type": "integer", "minimum": 256, "maximum": 8192},
+                            "bitrate_control": {"type": "string", "enum": ["CBR", "VBR"]},
+                            "profile": {"type": "string", "enum": ["Baseline", "Main", "High"]},
+                            "width": {"type": "integer"},
+                            "height": {"type": "integer"},
+                            "disable_smart_codec": {"type": "boolean"},
+                        },
+                        "required": ["camera", "stream"],
+                    },
+                }
+            )
         if self.mode in (MODE_AUTO_SAFE, MODE_AUTO_FULL):
             tools += [
                 {
@@ -369,6 +445,59 @@ class Toolset:
         # add-on options often contain passwords: always redact them
         data["options"] = redact(json.dumps(data.get("options"), ensure_ascii=False), True)
         return data
+
+    async def _find_scrypted(self) -> str | None:
+        if self.scrypted_slug:
+            return self.scrypted_slug
+        data = await self.collector.supervisor.get_json("/addons")
+        for addon in data.get("addons", []) if isinstance(data, dict) else []:
+            if is_scrypted(addon.get("slug"), addon.get("name")):
+                self.scrypted_slug = addon["slug"]
+                return self.scrypted_slug
+        return None
+
+    async def _t_get_scrypted_logs(self, lines: int = 500, grep: str | None = None) -> str:
+        slug = await self._find_scrypted()
+        if not slug:
+            return "Scrypted add-on is not installed."
+        lines = max(50, min(int(lines), SCRYPTED_LOG_LINES * 2))
+        text = await self.collector.supervisor.get_addon_logs(slug, lines)
+        if grep:
+            needle = grep.lower()
+            text = "\n".join(l for l in text.splitlines() if needle in l.lower()) or "(no matching lines)"
+        return text[-MAX_TOOL_OUTPUT:]
+
+    def _camera(self, name: str) -> CameraConfig:
+        cam = self.cameras.get((name or "").lower())
+        if cam is None:
+            # tolerate partial names ("front" -> "Front Yard")
+            matches = [c for k, c in self.cameras.items() if name.lower() in k or k in name.lower()]
+            if len(matches) != 1:
+                raise KeyError(f"unknown camera '{name}'. Known: {[c.name for c in self.cameras.values()]}")
+            cam = matches[0]
+        return cam
+
+    async def _t_list_cameras(self) -> Any:
+        return [
+            {"name": c.name, "host": c.host, "rtsp_main": c.rtsp_main, "rtsp_sub": c.rtsp_sub}
+            for c in self.cameras.values()
+        ]
+
+    async def _t_camera_get_encode(self, camera: str) -> Any:
+        cam = self._camera(camera)
+        return {"camera": cam.name, **(await DahuaCamera(self.hass, cam).get_encode())}
+
+    async def _t_camera_set_encode(
+        self, camera: str, stream: str, disable_smart_codec: bool = False, **values: Any
+    ) -> Any:
+        cam = self._camera(camera)
+        client = DahuaCamera(self.hass, cam)
+        await client.set_encode(stream, values, disable_smart_codec)
+        changed = ", ".join(f"{k}={v}" for k, v in values.items() if v is not None)
+        if disable_smart_codec:
+            changed += (", " if changed else "") + "smart codec off"
+        self.actions.append(f"Camera {cam.name} ({stream} stream): {changed}")
+        return {"result": "OK", "now": (await client.get_encode()).get(stream)}
 
     async def _t_reload_config_entry(self, entry_id: str) -> str:
         entry = self.hass.config_entries.async_get_entry(entry_id)

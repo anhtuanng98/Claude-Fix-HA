@@ -95,6 +95,29 @@ automation:
 | Hiện thông báo | Bật |
 | Số bước điều tra tối đa | 12 |
 
+## Scrypted + HomeKit (camera Imou / Dahua)
+
+Nếu add-on **Scrypted** được cài, integration đọc log Scrypted sâu hơn (1500 dòng, gồm console của plugin HomeKit, Rebroadcast…) và tự nhận diện lỗi như:
+
+```
+Front Yard video codec must be h264 but is h265. This stream may fail.
+```
+
+Claude được nạp sẵn kiến thức tối ưu HomeKit: H.264 cho cả luồng chính và luồng phụ, tắt smart codec (H.264+/H.265+), FPS 15–20, **keyframe 4 giây (GOP = 4 × FPS)**, VBR, bật Rebroadcast/prebuffer, Accessory mode, Snapshot plugin…
+
+**Cho Claude chỉnh camera hộ bạn:** vào *Cấu hình* integration, ô **Camera Imou / Dahua**, mỗi camera một dòng:
+
+```
+Front Yard | 192.168.1.50 | admin | MAANTOAN
+```
+
+- Tên đặt **giống tên camera trong Scrypted**.
+- Với Imou: user `admin`, mật khẩu là **mã an toàn (safety code)** in trên tem camera (hoặc mật khẩu thiết bị đặt trong app Imou Life).
+- Ở chế độ *Chỉ gợi ý*, Claude chỉ **đọc** cấu hình mã hoá của camera. Ở chế độ *Tự sửa an toàn* trở lên, Claude có thể **đổi** codec sang H.264, FPS, GOP, bitrate, profile và tắt smart codec qua API Dahua CGI.
+- Một số đời Imou tắt API HTTP — khi đó Claude sẽ hướng dẫn chỉnh bằng app Imou Life hoặc Dahua ConfigTool.
+
+RTSP của Imou: `rtsp://admin:<safety code>@<IP>:554/cam/realmonitor?channel=1&subtype=0` (luồng chính), `subtype=1` (luồng phụ).
+
 ## Bảo mật & chi phí
 
 - Log được gửi tới `api.anthropic.com`. Mặc định mật khẩu, token, API key, JWT, email, thông tin đăng nhập trong URL đều được thay bằng `***` trước khi gửi; options của add-on luôn bị ẩn mật khẩu.
