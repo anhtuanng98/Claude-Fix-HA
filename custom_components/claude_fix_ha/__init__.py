@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import timedelta
+from typing import Any
 import logging
 
 import voluptuous as vol
@@ -160,26 +162,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ClaudeFixConfigEntry) ->
     await async_register_panel(hass, str(integration.version))
     entry.async_on_unload(async_setup_theme(hass))
 
-    interval = int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
-    if interval > 0:
-
-        async def _scheduled(_now=None) -> None:
-            await analyzer.async_analyze(force=False)
-
-        entry.async_on_unload(
-            async_track_time_interval(hass, _scheduled, timedelta(minutes=interval))
-        )
-
-        # first scan a few minutes after HA has fully started (startup is noisy)
-        def _schedule_first(_event: Event | None = None) -> None:
-            entry.async_on_unload(async_call_later(hass, 300, _scheduled))
-
-        if hass.state is CoreState.running:
-            _schedule_first()
-        else:
-            entry.async_on_unload(
-                hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STARTED, _schedule_first)
-            )
+    schedule = _Scheduler(hass, entry, analyzer)
+    schedule.apply()
+    entry.async_on_unload(schedule.cancel)
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -187,7 +172,51 @@ async def async_setup_entry(hass: HomeAssistant, entry: ClaudeFixConfigEntry) ->
 
 
 async def _async_update_listener(hass: HomeAssistant, entry: ClaudeFixConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
+    """Apply changed settings live – no integration reload needed."""
+    analyzer = entry.runtime_data
+    analyzer.client._api_key = entry.data[CONF_API_KEY]
+    analyzer.client.model = entry.options.get(CONF_MODEL, entry.data.get(CONF_MODEL, DEFAULT_MODEL))
+    if analyzer.profiles:
+        domains = entry.options.get(CONF_PROFILE_DOMAINS, DEFAULT_PROFILE_DOMAINS)
+        analyzer.profiles.domains = [d.strip() for d in str(domains).split(",") if d.strip()]
+        analyzer.profiles.auto_restore = entry.options.get(CONF_AUTO_RESTORE, DEFAULT_AUTO_RESTORE)
+    entry.runtime_data.scheduler.apply()
+
+
+class _Scheduler:
+    """Periodic scan timer that can be re-armed without reloading the entry."""
+
+    def __init__(self, hass: HomeAssistant, entry: ClaudeFixConfigEntry, analyzer: Any) -> None:
+        self.hass, self.entry, self.analyzer = hass, entry, analyzer
+        self._unsubs: list[Callable[[], None]] = []
+        analyzer.scheduler = self
+
+    def cancel(self) -> None:
+        for unsub in self._unsubs:
+            unsub()
+        self._unsubs = []
+
+    def apply(self) -> None:
+        self.cancel()
+        hass, entry, analyzer = self.hass, self.entry, self.analyzer
+        interval = int(entry.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
+        if interval <= 0:
+            return
+
+        async def _scheduled(_now=None) -> None:
+            await analyzer.async_analyze(force=False)
+
+        self._unsubs.append(async_track_time_interval(hass, _scheduled, timedelta(minutes=interval)))
+        if hass.state is CoreState.running:
+            # first scan a few minutes after (re)arming; startup itself is noisy
+            self._unsubs.append(async_call_later(hass, 300, _scheduled))
+        else:
+            self._unsubs.append(
+                hass.bus.async_listen_once(
+                    EVENT_HOMEASSISTANT_STARTED,
+                    lambda _e: self._unsubs.append(async_call_later(hass, 300, _scheduled)),
+                )
+            )
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ClaudeFixConfigEntry) -> None:

@@ -162,6 +162,7 @@ class Analyzer:
         self.running = False
         self.last_snapshot_count = 0
         self.profiles: Any = None
+        self.scheduler: Any = None
 
     # ----------------------------------------------------------------- storage
     async def async_load(self) -> None:

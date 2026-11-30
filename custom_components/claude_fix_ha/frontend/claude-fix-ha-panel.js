@@ -49,7 +49,7 @@ const T = {
     profileDomains: "Integration được lưu hồ sơ (cách nhau dấu phẩy, để trống = tất cả thiết bị có số seri)",
     autoRestore: "Tự khôi phục khi thiết bị cùng số seri được ghép lại",
     save: "Lưu cài đặt",
-    saved: "Đã lưu. Integration đang tải lại…",
+    saved: "Đã lưu và áp dụng ngay.",
     profilesIntro:
       "Mỗi thiết bị có số seri được lưu: tên, khu vực, nhãn, entity ID, 'Hiển thị dưới dạng', ẩn/tắt, bí danh, tuỳ chọn và helper 'Hiển thị dưới dạng đèn/quạt…'. Khi bạn reset và ghép lại thiết bị, mọi thứ được khôi phục và automation được nối lại.",
     saveNow: "Lưu hồ sơ ngay",
@@ -117,7 +117,7 @@ const T = {
     profileDomains: "Integrations to profile (comma separated, empty = every device with a serial number)",
     autoRestore: "Restore automatically when a device with the same serial is re-paired",
     save: "Save settings",
-    saved: "Saved. Reloading integration…",
+    saved: "Saved and applied.",
     profilesIntro: "Devices with a serial number are remembered and restored after a reset.",
     saveNow: "Save profiles now",
     restore: "Restore into device",

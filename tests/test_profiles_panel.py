@@ -155,6 +155,8 @@ async def test_panel_and_websocket(hass: HomeAssistant, aioclient_mock, hass_ws_
     assert msg["success"] and msg["result"]["warning"], msg
     await hass.async_block_till_done()
     assert entry.options["model"] == "claude-haiku-5-5"
+    assert entry.runtime_data.client.model == "claude-haiku-5-5"  # applied live, no reload
+    assert entry.runtime_data.scheduler._unsubs == []  # manual scanning: no timer
 
     assert await hass.config_entries.async_unload(entry.entry_id)
 
