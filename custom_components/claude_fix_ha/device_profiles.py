@@ -54,6 +54,22 @@ def _enum_value(v: Any) -> str | None:
     return None if v is None else str(getattr(v, "value", v))
 
 
+def all_devices(dev_reg: dr.DeviceRegistry) -> list[dr.DeviceEntry]:
+    """All device entries; new HA iterates entries, older HA iterates ids of a mapping."""
+    items = list(dev_reg.devices)
+    if items and isinstance(items[0], str):
+        return list(dev_reg.devices.values())
+    return items
+
+
+def _entry_ids(device: dr.DeviceEntry) -> list[str]:
+    """Config entry ids of a device (new HA: single id, older HA: a set)."""
+    single = getattr(device, "config_entry_id", None)
+    if single:
+        return [single]
+    return list(getattr(device, "config_entries", None) or [])
+
+
 class DeviceProfileManager:
     """Saves and restores device profiles."""
 
@@ -148,7 +164,7 @@ class DeviceProfileManager:
     # ---------------------------------------------------------------- snapshot
     def _device_domains(self, device: dr.DeviceEntry) -> list[str]:
         out = []
-        for entry_id in device.config_entries:
+        for entry_id in _entry_ids(device):
             if entry := self.hass.config_entries.async_get_entry(entry_id):
                 out.append(entry.domain)
         return out
@@ -161,7 +177,7 @@ class DeviceProfileManager:
         return any(d in self.domains for d in self._device_domains(device))
 
     def _loaded(self, device: dr.DeviceEntry) -> bool:
-        entries = [self.hass.config_entries.async_get_entry(e) for e in device.config_entries]
+        entries = [self.hass.config_entries.async_get_entry(e) for e in _entry_ids(device)]
         return bool(entries) and all(e and e.state is ConfigEntryState.LOADED for e in entries)
 
     def build_profile(self, device: dr.DeviceEntry) -> dict[str, Any]:
@@ -260,7 +276,7 @@ class DeviceProfileManager:
         dev_reg = dr.async_get(self.hass)
         count = 0
         changed = False
-        for device in list(dev_reg.devices.values()):
+        for device in all_devices(dev_reg):
             if not self._eligible(device) or device.id in self._busy or not self._loaded(device):
                 continue
             key = _key(device.manufacturer, device.serial_number)

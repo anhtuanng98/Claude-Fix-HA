@@ -13,6 +13,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .claude_client import ClaudeApiError, ClaudeAuthError, ClaudeClient
+from .device_profiles import all_devices
 from .const import (
     CONF_API_KEY,
     CONF_AUTO_RESTORE,
@@ -114,7 +115,7 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
     language = current_settings(entry)[CONF_LANGUAGE]
     report = analyzer.last_report if analyzer else None
     devices = []
-    for d in dr.async_get(hass).devices.values():
+    for d in all_devices(dr.async_get(hass)):
         if d.serial_number:
             devices.append(
                 {
