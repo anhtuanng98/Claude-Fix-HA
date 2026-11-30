@@ -147,6 +147,15 @@ async def test_panel_and_websocket(hass: HomeAssistant, aioclient_mock, hass_ws_
     msg = await client.receive_json()
     assert not msg["success"] and msg["error"]["code"] == "invalid_auth"
 
+    # out of credit / API trouble must not block switching model
+    aioclient_mock.clear_requests()
+    aioclient_mock.get("https://api.anthropic.com/v1/models", status=400, text="credit balance is too low")
+    await client.send_json_auto_id({"type": "claude_fix_ha/save_settings", "settings": {"model": "claude-haiku-5-5"}})
+    msg = await client.receive_json()
+    assert msg["success"] and msg["result"]["warning"], msg
+    await hass.async_block_till_done()
+    assert entry.options["model"] == "claude-haiku-5-5"
+
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

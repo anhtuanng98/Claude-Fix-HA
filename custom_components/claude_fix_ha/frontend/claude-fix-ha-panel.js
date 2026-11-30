@@ -435,7 +435,7 @@ class ClaudeFixHaPanel extends HTMLElement {
       this._run(() => this._ws("analyze", { mode, ...(question ? { question } : {}) }));
     });
     on("clear", () => this._run(() => this._ws("clear_history"), "OK"));
-    on("save", () => this._run(() => this._ws("save_settings", { settings: this._collectSettings() }), this.t.saved));
+    on("save", () => this._run(() => this._ws("save_settings", { settings: this._collectSettings() }), (r) => this.t.saved + (r && r.warning ? ` ⚠ ${r.warning}` : "")));
     on("savenow", () => this._run(() => this._ws("profiles/save"), (r) => `OK (${r.saved})`));
     const auto = root.getElementById("auto"), manual = root.getElementById("manual"), interval = root.getElementById("interval");
     if (auto && manual) {

@@ -171,6 +171,7 @@ async def ws_save_settings(hass: HomeAssistant, connection: websocket_api.Active
     api_key = (new.pop(CONF_API_KEY, "") or "").strip()
     options = {**current_settings(entry), **new}
     options.pop("api_key_hint", None)
+    warning = None
     if api_key or new.get(CONF_MODEL):
         client = ClaudeClient(async_get_clientsession(hass), api_key or data[CONF_API_KEY], options[CONF_MODEL])
         try:
@@ -179,13 +180,14 @@ async def ws_save_settings(hass: HomeAssistant, connection: websocket_api.Active
             connection.send_error(msg["id"], "invalid_auth", "API key không đúng / invalid API key")
             return
         except ClaudeApiError as err:
-            connection.send_error(msg["id"], "cannot_connect", f"Không kết nối được Claude API: {err}")
-            return
+            # Network problem, rate limit or empty credit balance: the key itself may be fine, and
+            # the user must still be able to change model / interval to stop spending.
+            warning = str(err)[:300]
     if api_key:
         data[CONF_API_KEY] = api_key
     # the entry update listener reloads the integration with the new settings
     hass.config_entries.async_update_entry(entry, data=data, options=options)
-    connection.send_result(msg["id"], {"ok": True})
+    connection.send_result(msg["id"], {"ok": True, "warning": warning})
 
 
 @websocket_api.websocket_command(
